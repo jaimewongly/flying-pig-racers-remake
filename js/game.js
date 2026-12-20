@@ -233,6 +233,7 @@
       obstacles.push({ type, x, y, size, phase: Math.random() * 6 });
       for (let yy = y; yy < y + size; yy++) for (let xx = x; xx < x + size; xx++) occ[idx(xx, yy)] = 9;
     }
+    sky = null;
     R = { S, occ, pigs, obstacles, step: S.startStep, acc: 0, steps: 0, playTime: 0, nextFaster: 5,
       outlasted: 0, fx: [], countStart: 0, endAt: 0, result: null };
     updateHud();
@@ -613,7 +614,9 @@
     sky.width = canvas.width; sky.height = canvas.height;
     const g = sky.getContext("2d");
     g.scale(dpr, dpr);
-    A.drawSky(g, W, H, cell);
+    // from round 5 (with the rainbow trail) the day sky turns to a crisp pastel sunset
+    const late = run && run.round >= 5 && A.ART.sky === "layers" && !params.get("sky");
+    A.drawSky(g, W, H, cell, late ? "sunset" : A.ART.sky);
   }
 
   function center(x, y) { return [(x + 0.5) * cell, (y + 0.5) * cell]; }

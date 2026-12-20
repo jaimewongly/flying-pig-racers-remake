@@ -17,8 +17,8 @@
 
   const P = (d) => new Path2D(d);
   // Which look to draw. The live game keeps the approved look; style sheets try the options.
-  //  pig: "v3" | "v4"   trail: "ribbon" | "puff" | "sparkle" | "dots"   sky: "flat" | "layers" | "sunset" | "rainbow"
-  const ART = { pig: "v3", trail: "ribbon", sky: "flat" };
+  //  pig: "v3" | "v4"   trail: "ribbon" | "puff" | "sparkle" | "dots"   sky: "flat" | "layers" (day) | "sunset" (round 5+)
+  const ART = { pig: "v4", trail: "puff", sky: "layers" };
   // ---- pig parts, in a 100-unit box centred on (0,0); ear tips near -54, hooves at +46 ----
   const PIG = {
     // head and body are ONE outline: a big round head flowing into a small round body
@@ -30,8 +30,8 @@
     hoof: P("M-15.6 43 L-3.5 43 L-3.5 45 Q-3.5 48.5 -7 48.5 L-12 48.5 Q-15.5 48.5 -15.5 45 Z"),
     arm: P("M-20 14 C-28 14 -30 22 -23.5 25 C-22 25.5 -21 25 -20.5 24 Z"),
     // v4: one outline with little front trotters growing out of the sides
-    shape4: P("M0 -40 C22 -40 34 -28 34 -14 C34 -3 28 4 20 8 C25 9 31 12 32.5 17.5 C33.6 21.8 30.8 25.6 26.4 25 C25 24.8 23.8 24 23 23 C24.5 27 24 30 22 33 C18 40 9 42 0 42 C-9 42 -18 40 -22 33 C-24 30 -24.5 27 -23 23 C-23.8 24 -25 24.8 -26.4 25 C-30.8 25.6 -33.6 21.8 -32.5 17.5 C-31 12 -25 9 -20 8 C-28 4 -34 -3 -34 -14 C-34 -28 -22 -40 0 -40 Z"),
-    armHoof: P("M26.6 24.9 C30.6 25.3 33.2 22 32.6 18.9 C30.9 21.2 29 23.3 26.6 24.9 Z"),
+    shape4: P("M0 -40 C22 -40 34 -28 34 -14 C34 -3 28 4 20 8 C26.5 8.4 35 10.6 37.6 16.6 C39.4 21 36.6 26.6 30.4 26.4 C27.6 26.3 25 25.2 23.2 23.4 C24.5 27 24 30 22 33 C18 40 9 42 0 42 C-9 42 -18 40 -22 33 C-24 30 -24.5 27 -23.2 23.4 C-25 25.2 -27.6 26.3 -30.4 26.4 C-36.6 26.6 -39.4 21 -37.6 16.6 C-35 10.6 -26.5 8.4 -20 8 C-28 4 -34 -3 -34 -14 C-34 -28 -22 -40 0 -40 Z"),
+    armHoof: P("M29 26.4 C35 26.8 39.4 22.4 38.4 17.6 C36 21 33 24.2 29 26.4 Z"),
     // v4 ear: pointier tip, one flat colour, a little crease that follows the fold
     ear4: P("M-8.5 -37.5 C-12.5 -46.5 -21 -51.5 -28.5 -48.5 C-31 -44 -32.5 -36 -34.5 -26.5 C-29.5 -30.5 -23 -33 -17.5 -32.5 C-14 -32 -10.5 -34 -8.5 -37.5 Z"),
     crease4: P("M-13 -38 C-18 -41 -24 -41.5 -28.5 -40"),
@@ -339,27 +339,29 @@
       for (const [x, y, w] of [[0.04, 0.08, 0.26], [0.6, 0.04, 0.22], [0.3, 0.42, 0.3], [0.72, 0.6, 0.28], [0.02, 0.74, 0.24], [0.45, 0.82, 0.2]])
         drawSkyCloud(ctx, x * W, y * H, w * M * 0.8, "rgba(255,255,255,0.5)");
     } else {
-      // flat horizontal bands, lightest near the horizon (no gradients)
-      const bands = style === "sunset"
-        ? ["#cfe3fb", "#dcdff8", "#ead9f2", "#f7dbe6", "#ffe3dc", "#ffecd9"]
-        : ["#c4e2fa", "#cce6fb", "#d4eafc", "#dcedfc", "#e3f1fd", "#eaf5fe"];
-      bands.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, (H * i) / bands.length, W, H / bands.length + 1); });
-      if (style === "rainbow" || style === "sunset") {
-        // a soft distant rainbow, flat stripes, behind everything
-        const cx = W * 0.72, cy = H * 1.02, r0 = M * 0.5;
-        const arcs = ["#ffd3dc", "#ffe2c4", "#fff2bf", "#d6f0d8", "#d3e6fb", "#e2d7f6"];
-        ctx.save(); ctx.globalAlpha = style === "rainbow" ? 0.75 : 0.55;
-        arcs.forEach((c, i) => { ctx.strokeStyle = c; ctx.lineWidth = M * 0.022; ctx.beginPath(); ctx.arc(cx, cy, r0 - i * M * 0.022, Math.PI, Math.PI * 2); ctx.stroke(); });
-        ctx.restore();
-      }
-      // far clouds (small, faint) then near clouds (bigger, whiter) for depth
-      for (const [x, y, w] of [[0.08, 0.12, 0.13], [0.42, 0.06, 0.1], [0.78, 0.16, 0.12], [0.6, 0.34, 0.09], [0.2, 0.4, 0.1]])
-        drawSkyCloud(ctx, x * W, y * H, w * M, style === "sunset" ? "rgba(255,250,252,0.55)" : "rgba(255,255,255,0.45)");
-      for (const [x, y, w] of [[-0.04, 0.6, 0.26], [0.5, 0.66, 0.22], [0.78, 0.52, 0.2]])
-        drawSkyCloud(ctx, x * W, y * H, w * M, style === "sunset" ? "rgba(255,255,255,0.7)" : "rgba(255,255,255,0.65)");
-      // a soft cloud bank along the bottom
-      band(ctx, H * 0.9, H * 0.1 + 2, W, "rgba(255,255,255,0.7)", 5, H * 0.018, 0.6);
-      band(ctx, H * 0.95, H * 0.05 + 2, W, "rgba(255,255,255,0.85)", 7, H * 0.012, 2.1);
+      // flat horizontal bands, lightest near the horizon (hard edges, no gradients)
+      const sunset = style === "sunset";
+      const bands = sunset
+        ? ["#cfdffa", "#d9dcf7", "#e6d8f2", "#f3d9e8", "#fbdfdf", "#ffe7d8"]
+        : ["#c4e2fa", "#cbe5fb", "#d2e9fb", "#d9ecfc", "#e0f0fd", "#e7f3fd"];
+      bands.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, Math.round((H * i) / bands.length), W, Math.ceil(H / bands.length) + 1); });
+      // far clouds: small, a shade lighter than the sky
+      const far = sunset ? "#efe6f7" : "#e8f3fd";
+      for (const [x, y, w] of [[0.06, 0.1, 0.12], [0.4, 0.05, 0.1], [0.8, 0.14, 0.11], [0.58, 0.3, 0.08], [0.18, 0.36, 0.09]])
+        drawSkyCloud(ctx, x * W, y * H, w * M, far);
+      // a distant rainbow: crisp, opaque pastel stripes, peeking low behind the near clouds
+      const cx = W * 0.7, cy = H * 1.04, r0 = Math.min(W, H) * 0.46, sw = Math.max(3, M * 0.012);
+      ["#ffc9d5", "#ffdcbc", "#fff0b0", "#cdeccf", "#c9e1fb", "#dacff5"].forEach((c, i) => {
+        ctx.strokeStyle = c; ctx.lineWidth = sw + 0.6; ctx.lineCap = "butt";
+        ctx.beginPath(); ctx.arc(cx, cy, r0 - i * sw, Math.PI, Math.PI * 2); ctx.stroke();
+      });
+      // near clouds: bigger and whiter, covering the rainbow's feet
+      const near = sunset ? "#fff6f4" : "#f6fbff";
+      for (const [x, y, w] of [[-0.05, 0.62, 0.27], [0.36, 0.7, 0.24], [0.72, 0.6, 0.24], [0.9, 0.7, 0.18]])
+        drawSkyCloud(ctx, x * W, y * H, w * M, near);
+      // a soft cloud bank along the bottom (two flat layers)
+      band(ctx, H * 0.9, H * 0.1 + 2, W, sunset ? "#fff8f5" : "#f9fcff", 5, H * 0.018, 0.6);
+      band(ctx, H * 0.95, H * 0.05 + 2, W, "#ffffff", 7, H * 0.012, 2.1);
     }
     // subtle grid dots so you can judge space
     ctx.fillStyle = style === "flat" ? "rgba(122,78,50,0.10)" : "rgba(122,78,50,0.13)";
