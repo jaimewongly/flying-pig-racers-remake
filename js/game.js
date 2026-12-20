@@ -13,6 +13,8 @@
   const params = new URLSearchParams(location.search);
   const SHOT = params.has("shot");
   const AUTO = params.has("auto"); // testing: Rosie flies herself
+  // try other looks live: ?pig=v4&trail=puff&sky=sunset
+  for (const k of ["pig", "trail", "sky"]) if (params.get(k)) A.ART[k] = params.get(k);
 
   // ---------- saved stuff ----------
   let save = { best: 0, bestRound: 0, seenHowto: false, sound: true };
@@ -56,8 +58,20 @@
   // these count as a real "tap" for the browser; pointerdown and swipes don't
   ["touchend", "click", "keydown"].forEach((ev) => document.addEventListener(ev, unlock, { capture: true, passive: true }));
 
+  // phones won't restart sound from a swipe, so if a swipe finds the sound asleep, say how to wake it
+  let hinted = false;
+  function hintTap() {
+    if (hinted || !touch) return;
+    hinted = true;
+    const el = document.getElementById("toast");
+    el.hidden = true; void el.offsetWidth;
+    el.textContent = "🔊 Tap anywhere to bring the sound back"; el.hidden = false;
+    setTimeout(() => (el.hidden = true), 2600);
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) hinted = false; });
   function sound(kind) {
     if (!save.sound || SHOT) return;
+    if (actx && (audioStale || actx.state !== "running") && kind === "turn") hintTap();
     try {
       wakeAudio(false);
       const t = actx.currentTime, out = actx.__out;
@@ -159,17 +173,17 @@
 
   // round settings: gentle at first, sneakier and quicker later
   function settings(round) {
-    const startStep = Math.max(92, 176 - (round - 1) * 9);
+    const startStep = Math.max(88, 168 - (round - 1) * 7);
     return {
-      rivals: round === 1 ? 2 : 3,
-      look: Math.min(3 + Math.floor(round / 2), 8),
-      dozy: Math.max(0.004, 0.032 - round * 0.004),
+      rival: RIVALS[(round - 1) % RIVALS.length],
+      look: Math.min(3 + round, 9),
+      dozy: Math.max(0.003, 0.036 - round * 0.006),
       flood: round >= 3,
-      floodCap: 30 + round * 12,
+      floodCap: 40 + round * 15,
       wander: 0.05,
-      obstacles: Math.min(2 + round, 11),
+      obstacles: Math.min(2 + round, 10),
       startStep,
-      minStep: Math.max(66, startStep - 64),
+      minStep: Math.max(64, startStep - 60),
     };
   }
 
@@ -185,11 +199,11 @@
       { x: 2, y: 2, dir: "down" },                  // top left
       { x: cols - 3, y: rows - 3, dir: "up" },      // bottom right
     ];
-    const order = S.rivals === 2 ? [1, 3] : [1, 2, 3];
-    const pigs = [{ kind: "pink", player: true, ...starts[0] }].concat(order.map((o, i) => ({ kind: RIVALS[i], player: false, ...starts[o] })));
+    // Faerie Cloud Racers style: Rosie against ONE rival, starting in opposite corners
+    const pigs = [{ kind: "pink", player: true, ...starts[0] }, { kind: S.rival, player: false, ...starts[1] }];
     pigs.forEach((p, i) => {
       p.i = i; p.alive = true; p.px = p.x; p.py = p.y; p.queue = []; p.trail = [[p.x, p.y]];
-      p.ko = 0; p.cleared = false; p.flapOff = Math.random();
+      p.ko = 0; p.cleared = false; p.flapOff = Math.random(); p.moved = false; p.nudge = null;
       occ[idx(p.x, p.y)] = i;
     });
     // obstacles, kept clear of everyone's runway
@@ -304,7 +318,7 @@
       const p = m.p;
       p.px = p.x; p.py = p.y;
       if (m.crash) continue;
-      p.x = m.nx; p.y = m.ny;
+      p.x = m.nx; p.y = m.ny; p.moved = true;
       R.occ[idx(p.x, p.y)] = p.i;
       p.trail.push([p.x, p.y]);
     }
@@ -356,7 +370,7 @@
   }
 
   // ---------- result cards ----------
-  let resultArt = null;
+  let resultArt = null, tieKind = "peach";
   function showResult() {
     if (!run || phase !== "end") return;
     const r = R.result;
@@ -366,14 +380,15 @@
     let title, text, btn;
     if (r === "win") {
       title = `Round ${run.round} won!`;
-      text = run.round === 4 ? "Rosie earned a rainbow trail for next round!" : "Rosie was the last pig flying. Wheee!";
+      const rv = A.PIGS[R.S.rival].name;
+      text = run.round === 4 ? `Rosie outlasted ${rv} and earned a rainbow trail for next round!` : `Rosie outlasted ${rv}. Wheee! Next up: ${A.PIGS[RIVALS[run.round % RIVALS.length]].name}.`;
       btn = "Next round";
       resultArt = "win";
     } else if (r === "tie") {
       title = "Photo finish!";
-      text = "Everyone bonked at the same time. Let's fly that round again. No heart lost!";
+      text = `Rosie and ${A.PIGS[R.S.rival].name} bonked at the same time. Let's fly that round again. No heart lost!`;
       btn = "Fly again";
-      resultArt = "tie";
+      resultArt = "tie"; tieKind = R.S.rival;
     } else if (over) {
       title = "Game over";
       text = `Rosie made it to round ${run.round}. Have a little rest and try again?`;
@@ -415,6 +430,7 @@
     phase = "count";
     R.countStart = performance.now();
     countShown = -1;
+    toast(`Round ${run.round}: vs ${A.PIGS[R.S.rival].name}`);
   }
   let countShown = -1, countTimer = 0;
   function updateCount(now) {
@@ -423,7 +439,7 @@
     if (k !== countShown) {
       countShown = k;
       if (k < 3) { el.hidden = false; el.innerHTML = `<span>${3 - k}</span>`; sound("tick"); }
-      else if (k === 3) {
+      else {
         el.innerHTML = "<span>Fly!</span>"; sound("go"); phase = "play"; R.acc = 0;
         clearTimeout(countTimer); countTimer = setTimeout(() => { if (phase !== "count") el.hidden = true; }, 600);
       }
@@ -478,15 +494,59 @@
   }
 
   // ---------- input ----------
+  // Snappy steering, like Snack Snake: a turn pressed just after Rosie left a square turns from
+  // that square straight away (a quick glide hides the hop); otherwise it waits for the very next
+  // step. Up to 3 turns are remembered, so quick double taps make two turns on back-to-back steps.
+  const EARLY_TURN = 0.35;
   function steer(name) {
     if (!R || !run) return;
     const you = R.pigs[0];
     if (!you.alive || (phase !== "play" && phase !== "count")) return;
+    const d = DIRS[name];
+    if (phase === "count") {
+      const l = DIRS[you.dir];
+      if (name !== you.dir && !(d[0] === -l[0] && d[1] === -l[1])) { you.dir = name; you.queue.length = 0; }
+      return;
+    }
+    const t = R.acc / R.step;
+    const cur = DIRS[you.dir];
+    if (!you.queue.length && you.moved && t < EARLY_TURN && name !== you.dir && !(d[0] === -cur[0] && d[1] === -cur[1])) {
+      reroute(you, name, t);
+      return;
+    }
     const last = you.queue.length ? you.queue[you.queue.length - 1] : you.dir;
-    const d = DIRS[name], l = DIRS[last];
+    const l = DIRS[last];
     if (name === last || (d[0] === -l[0] && d[1] === -l[1])) return;
-    if (you.queue.length < 2) you.queue.push(name);
-    if (phase === "count") { you.dir = you.queue.pop(); you.queue.length = 0; you.px = you.x; you.py = you.y; }
+    if (you.queue.length < 3) you.queue.push(name);
+  }
+  // take back Rosie's last step and make it in the new direction instead
+  function reroute(p, name, t) {
+    const [bx, by] = center(p.px + (p.x - p.px) * t, p.py + (p.y - p.py) * t);
+    if (R.occ[idx(p.x, p.y)] === p.i) R.occ[idx(p.x, p.y)] = -1;
+    p.trail.pop();
+    p.x = p.px; p.y = p.py;
+    p.dir = name;
+    sound("turn");
+    const d = DIRS[name];
+    const nx = p.x + d[0], ny = p.y + d[1];
+    if (!inside(nx, ny) || R.occ[idx(nx, ny)] !== -1) {
+      p.moved = false;
+      knockOut(p, performance.now());
+      updateHud();
+      endRound("crash", performance.now());
+      return;
+    }
+    p.x = nx; p.y = ny;
+    R.occ[idx(nx, ny)] = p.i;
+    p.trail.push([nx, ny]);
+    const [ax, ay] = center(p.px + (p.x - p.px) * t, p.py + (p.y - p.py) * t);
+    p.nudge = { x: bx - ax, y: by - ay, t: performance.now() };
+  }
+  function nudgeOf(p, now) {
+    if (!p.nudge) return [0, 0];
+    const k = 1 - (now - p.nudge.t) / 110;
+    if (k <= 0) { p.nudge = null; return [0, 0]; }
+    return [p.nudge.x * k, p.nudge.y * k];
   }
   const KEYS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", w: "up", s: "down", a: "left", d: "right", W: "up", S: "down", A: "left", D: "right" };
   document.addEventListener("keydown", (e) => {
@@ -498,7 +558,7 @@
     if (e.key === "m" || e.key === "M") { toggleSound(); return; }
   });
   // swipes: each 18px of drag in one direction is a turn, so you can wiggle in one swipe
-  let sw = null;
+  let sw = null, swiped = false;
   board.addEventListener("pointerdown", (e) => {
     if (anyScreen()) return;
     sw = { x: e.clientX, y: e.clientY, id: e.pointerId };
@@ -507,7 +567,9 @@
   board.addEventListener("pointermove", (e) => {
     if (!sw || e.pointerId !== sw.id) return;
     const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+    const need = Math.max(12, Math.min(20, board.clientWidth / 22));
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < need) return;
+    swiped = true;
     steer(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
     sw.x = e.clientX; sw.y = e.clientY;
   });
@@ -551,13 +613,7 @@
     sky.width = canvas.width; sky.height = canvas.height;
     const g = sky.getContext("2d");
     g.scale(dpr, dpr);
-    g.fillStyle = "#cfe8fb"; g.fillRect(0, 0, W, H);
-    const clouds = [[0.04, 0.08, 0.26], [0.6, 0.04, 0.22], [0.3, 0.42, 0.3], [0.72, 0.6, 0.28], [0.02, 0.74, 0.24], [0.45, 0.82, 0.2]];
-    for (const [x, y, w] of clouds) A.drawSkyCloud(g, x * W, y * H, w * Math.max(W, H) * 0.8, "rgba(255,255,255,0.5)");
-    g.fillStyle = "rgba(122,78,50,0.10)";
-    for (let x = 0; x < cols; x++) for (let y = 0; y < rows; y++) {
-      g.beginPath(); g.ellipse((x + 0.5) * cell, (y + 0.5) * cell, Math.max(1, cell * 0.06), Math.max(1, cell * 0.06), 0, 0, 7); g.fill();
-    }
+    A.drawSky(g, W, H, cell);
   }
 
   function center(x, y) { return [(x + 0.5) * cell, (y + 0.5) * cell]; }
@@ -587,7 +643,8 @@
         const last = pts[pts.length - 1];
         if (pts.length >= 2) {
           const prev = pts[pts.length - 2];
-          pts[pts.length - 1] = [prev[0] + (last[0] - prev[0]) * t, prev[1] + (last[1] - prev[1]) * t];
+          const [nx, ny] = nudgeOf(p, now);
+          pts[pts.length - 1] = [prev[0] + (last[0] - prev[0]) * t + nx, prev[1] + (last[1] - prev[1]) * t + ny];
         }
       }
       A.drawTrail(ctx, pts, tw, p.player && run.round >= 5 ? "rainbow" : p.kind, alpha);
@@ -602,6 +659,9 @@
       const [x, y] = center(you.x, you.y);
       const bob = Math.sin(sec * 6) * 3;
       bubble(x, y - cell * 1.5 + bob, "You!");
+      const rv = R.pigs[1];
+      const [rx, ry] = center(rv.x, rv.y);
+      bubble(rx, ry - cell * 1.5 - bob, A.PIGS[rv.kind].name);
     }
   }
 
@@ -612,6 +672,8 @@
     if (p.alive && phase === "play") {
       const [x0, y0] = center(p.px, p.py);
       x = x0 + (x - x0) * t; y = y0 + (y - y0) * t;
+      const [nx, ny] = nudgeOf(p, now);
+      x += nx; y += ny;
     }
     const d = DIRS[p.dir];
     const flapSpeed = 2.2 + (R ? (180 - R.step) / 40 : 0);
@@ -715,7 +777,7 @@
       A.drawPig(g, w / 2, 80, 118, { kind: "pink", bow: true, bandage: true, face: "pout", flap: 0.85 + Math.sin(s * 1.5) * 0.04 });
     } else if (resultArt === "tie") {
       A.drawPig(g, w / 2 - 60, 80, 100, { kind: "pink", bow: true, face: "dizzy", tilt: -0.15 + Math.sin(s * 5) * 0.05, flap: 0.5 });
-      A.drawPig(g, w / 2 + 60, 80, 100, { kind: "peach", face: "dizzy", tilt: 0.15 + Math.sin(s * 5 + 1) * 0.05, flap: 0.5 });
+      A.drawPig(g, w / 2 + 60, 80, 100, { kind: tieKind, face: "dizzy", tilt: 0.15 + Math.sin(s * 5 + 1) * 0.05, flap: 0.5 });
     } else {
       A.drawPig(g, w / 2, 80, 118, { kind: "pink", bow: true, face: "dizzy", tilt: Math.sin(s * 6) * 0.12, flap: 0.5 });
       for (let i = 0; i < 3; i++) { const a = s * 3 + i * 2.1; A.star(g, w / 2 + Math.cos(a) * 52, 30 + Math.sin(a) * 10, 8); }
@@ -767,6 +829,16 @@
   // ---------- main loop ----------
   let lastNow = performance.now();
   function frame(now) {
+    update(now);
+    draw(now);
+    cardArt("art-title", artTitle, now);
+    cardArt("art-result", artResult, now);
+    cardArt("art-h1", artH1, now);
+    cardArt("art-h2", artH2, now);
+    cardArt("art-h3", artH3, now);
+    requestAnimationFrame(frame);
+  }
+  function update(now) {
     const dt = Math.min(100, now - lastNow);
     lastNow = now;
     if (R && phase === "count") updateCount(now);
@@ -780,13 +852,6 @@
       let guard = 0;
       while (phase === "play" && R.acc >= R.step && guard++ < 4) { R.acc -= R.step; tick(now); }
     }
-    draw(now);
-    cardArt("art-title", artTitle, now);
-    cardArt("art-result", artResult, now);
-    cardArt("art-h1", artH1, now);
-    cardArt("art-h2", artH2, now);
-    cardArt("art-h3", artH3, now);
-    requestAnimationFrame(frame);
   }
 
   // ---------- start ----------
@@ -796,7 +861,7 @@
   titleBest();
   pickGrid(); layout();
 
-  if (AUTO) window.__pigs = { get R() { return R; }, get run() { return run; }, endRound, showResult };
+  if (AUTO) window.__pigs = { get R() { return R; }, get run() { return run; }, get phase() { return phase; }, endRound, showResult, update, steer, startRun, nextFromResult };
 
   if (SHOT) {
     // ?shot&round=3&steps=40 : a frozen mid-race scene for cards and previews (every pig on autopilot)

@@ -16,6 +16,9 @@
   const WING = "#fffdf8", FEATHER = "#d2b195";
 
   const P = (d) => new Path2D(d);
+  // Which look to draw. The live game keeps the approved look; style sheets try the options.
+  //  pig: "v3" | "v4"   trail: "ribbon" | "puff" | "sparkle" | "dots"   sky: "flat" | "layers" | "sunset" | "rainbow"
+  const ART = { pig: "v3", trail: "ribbon", sky: "flat" };
   // ---- pig parts, in a 100-unit box centred on (0,0); ear tips near -54, hooves at +46 ----
   const PIG = {
     // head and body are ONE outline: a big round head flowing into a small round body
@@ -26,6 +29,12 @@
     leg: P("M-16 33 L-15.5 45 Q-15.5 48.5 -12 48.5 L-7 48.5 Q-3.5 48.5 -3.5 45 L-3.5 38 Z"),
     hoof: P("M-15.6 43 L-3.5 43 L-3.5 45 Q-3.5 48.5 -7 48.5 L-12 48.5 Q-15.5 48.5 -15.5 45 Z"),
     arm: P("M-20 14 C-28 14 -30 22 -23.5 25 C-22 25.5 -21 25 -20.5 24 Z"),
+    // v4: one outline with little front trotters growing out of the sides
+    shape4: P("M0 -40 C22 -40 34 -28 34 -14 C34 -3 28 4 20 8 C25 9 31 12 32.5 17.5 C33.6 21.8 30.8 25.6 26.4 25 C25 24.8 23.8 24 23 23 C24.5 27 24 30 22 33 C18 40 9 42 0 42 C-9 42 -18 40 -22 33 C-24 30 -24.5 27 -23 23 C-23.8 24 -25 24.8 -26.4 25 C-30.8 25.6 -33.6 21.8 -32.5 17.5 C-31 12 -25 9 -20 8 C-28 4 -34 -3 -34 -14 C-34 -28 -22 -40 0 -40 Z"),
+    armHoof: P("M26.6 24.9 C30.6 25.3 33.2 22 32.6 18.9 C30.9 21.2 29 23.3 26.6 24.9 Z"),
+    // v4 ear: pointier tip, one flat colour, a little crease that follows the fold
+    ear4: P("M-8.5 -37.5 C-12.5 -46.5 -21 -51.5 -28.5 -48.5 C-31 -44 -32.5 -36 -34.5 -26.5 C-29.5 -30.5 -23 -33 -17.5 -32.5 C-14 -32 -10.5 -34 -8.5 -37.5 Z"),
+    crease4: P("M-13 -38 C-18 -41 -24 -41.5 -28.5 -40"),
     // wings grow from behind the shoulders, below the head
     wing: P("M12 12 C24 1 40 -7 53 -5 C51 -1 54 3 50 6.5 C53 10.5 49 15 44 14.5 C45 20 39 23.5 34 21 C30 27 21 28.5 12 26 Z"),
     feathers: P("M36 5 C40 6 44 7 48 6.5 M30 12 C35 13.5 39 14.5 43.5 14.5 M24 18 C27 20 30 21 33.5 21"),
@@ -73,22 +82,35 @@
     // corkscrew tail poking out on the right: a brown tube with a fur-coloured core
     lw(ctx, 8.4, s); ctx.strokeStyle = OUT; ctx.stroke(PIG.tail);
     ctx.lineWidth = 4.2; ctx.strokeStyle = c.fur; ctx.stroke(PIG.tail);
-    // legs and little arms grow out of the body edge (the body outline covers their roots)
+    const v4 = ART.pig === "v4";
+    // legs (and in v3 little arms) grow out of the body edge (the body outline covers their roots)
     for (const side of [1, -1]) {
       ctx.save(); ctx.scale(side, 1);
       ctx.fillStyle = c.fur; ctx.fill(PIG.leg);
       ctx.fillStyle = c.hoof; ctx.fill(PIG.hoof);
       lw(ctx, 3.4, s); ctx.strokeStyle = OUT; ctx.stroke(PIG.leg);
-      fillStroke(ctx, PIG.arm, c.fur, 3.4, s);
+      if (!v4) fillStroke(ctx, PIG.arm, c.fur, 3.4, s);
       ctx.restore();
     }
-    // one silhouette for head + body
-    fillStroke(ctx, PIG.shape, c.fur, 4, s);
+    // one silhouette for head + body (v4: the front trotters are part of it, with hoof tips)
+    if (v4) {
+      ctx.fillStyle = c.fur; ctx.fill(PIG.shape4);
+      ctx.fillStyle = c.hoof;
+      for (const side of [1, -1]) { ctx.save(); ctx.scale(side, 1); ctx.fill(PIG.armHoof); ctx.restore(); }
+      lw(ctx, 4, s); ctx.strokeStyle = OUT; ctx.stroke(PIG.shape4);
+    } else {
+      fillStroke(ctx, PIG.shape, c.fur, 4, s);
+    }
     // ears fold forward over the head
     for (const side of [1, -1]) {
       ctx.save(); ctx.scale(side, 1);
-      fillStroke(ctx, PIG.earL, c.fur, 3.6, s);
-      ctx.fillStyle = c.snout; ctx.fill(PIG.earInL);
+      if (v4) {
+        fillStroke(ctx, PIG.ear4, c.fur, 3.6, s);
+        lw(ctx, 2.2, s); ctx.strokeStyle = OUT; ctx.stroke(PIG.crease4);
+      } else {
+        fillStroke(ctx, PIG.earL, c.fur, 3.6, s);
+        ctx.fillStyle = c.snout; ctx.fill(PIG.earInL);
+      }
       ctx.restore();
     }
     if (o.bow) {
@@ -127,7 +149,12 @@
       for (const side of [1, -1]) { ctx.beginPath(); ctx.ellipse(side * 12, -16, 3.4, 3.6, 0, 0, 7); ctx.fill(); }
       if (face === "pout") {
         lw(ctx, 2.4, s);
-        for (const side of [1, -1]) { ctx.beginPath(); ctx.moveTo(side * 15.5, -20.5); ctx.lineTo(side * 10, -25); ctx.stroke(); }
+        if (ART.pig === "v4") {
+          lw(ctx, 2, s);
+          for (const side of [1, -1]) { ctx.beginPath(); ctx.moveTo(side * 15, -21.2); ctx.quadraticCurveTo(side * 12.8, -22.2, side * 10.6, -24.6); ctx.stroke(); }
+        } else {
+          for (const side of [1, -1]) { ctx.beginPath(); ctx.moveTo(side * 15.5, -20.5); ctx.lineTo(side * 10, -25); ctx.stroke(); }
+        }
       }
     }
     fillStroke(ctx, PIG.snout, c.snout, 3, s);
@@ -236,30 +263,108 @@
 
   // a racer's trail: a puffy outlined ribbon through cell centres
   // pts: [[x,y],...] in pixels; width in px; style: pig kind or "rainbow"; alpha 0..1
-  function drawTrail(ctx, pts, width, kind, alpha) {
+  // points every `gap` px along a polyline
+  function along(pts, gap) {
+    const out = [pts[0]];
+    let carry = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+      const len = Math.hypot(x1 - x0, y1 - y0);
+      let d = gap - carry;
+      while (d <= len) { out.push([x0 + (x1 - x0) * d / len, y0 + (y1 - y0) * d / len]); d += gap; }
+      carry = len - (d - gap);
+    }
+    const last = pts[pts.length - 1], tail = out[out.length - 1];
+    if (Math.hypot(last[0] - tail[0], last[1] - tail[1]) > gap * 0.35) out.push(last);
+    return out;
+  }
+  function trailColors(kind, i) {
+    if (kind === "rainbow") return [RAINBOW[Math.floor(i / 2) % RAINBOW.length], "#fffdf8"];
+    return [PIGS[kind].trail, PIGS[kind].trail2];
+  }
+
+  // a racer's trail through cell centres. pts: [[x,y],...] px; width px; kind: pig kind or "rainbow"
+  function drawTrail(ctx, pts, width, kind, alpha, style) {
     if (!pts.length) return;
+    style = style || ART.trail;
     ctx.save();
     ctx.globalAlpha = alpha == null ? 1 : alpha;
     ctx.lineJoin = "round"; ctx.lineCap = "round";
+    const ow = Math.max(1.6, width * 0.1);
+    if (style === "puff" || style === "dots") {
+      // puff: overlapping round puffs (outlines first, so the puffs join into one fluffy wall)
+      // dots: a dotted cloud line, one round cloud dot per tile
+      const gap = style === "puff" ? width * 0.55 : width / 0.62;
+      const r = style === "puff" ? width * 0.58 : width * 0.56;
+      const ps = along(pts, gap);
+      ctx.fillStyle = OUT;
+      for (const [x, y] of ps) { ctx.beginPath(); ctx.arc(x, y, r + ow, 0, 7); ctx.fill(); }
+      ps.forEach(([x, y], i) => { ctx.fillStyle = trailColors(kind, i)[0]; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); });
+      ps.forEach(([x, y], i) => { ctx.fillStyle = trailColors(kind, i)[1]; ctx.beginPath(); ctx.ellipse(x - r * 0.28, y - r * 0.3, r * 0.34, r * 0.24, -0.5, 0, 7); ctx.fill(); });
+      ctx.restore();
+      return;
+    }
     const path = new Path2D();
     path.moveTo(pts[0][0], pts[0][1]);
     for (let i = 1; i < pts.length; i++) path.lineTo(pts[i][0], pts[i][1]);
     if (pts.length === 1) path.lineTo(pts[0][0] + 0.01, pts[0][1]);
-    const ow = Math.max(1.6, width * 0.1);
     ctx.strokeStyle = OUT; ctx.lineWidth = width + ow * 2; ctx.stroke(path);
     if (kind === "rainbow") {
       const n = RAINBOW.length;
-      for (let i = 0; i < n; i++) {
-        ctx.strokeStyle = RAINBOW[i];
-        ctx.lineWidth = width * (1 - i / n);
-        ctx.stroke(path);
-      }
+      for (let i = 0; i < n; i++) { ctx.strokeStyle = RAINBOW[i]; ctx.lineWidth = width * (1 - i / n); ctx.stroke(path); }
     } else {
       const c = PIGS[kind];
       ctx.strokeStyle = c.trail; ctx.lineWidth = width; ctx.stroke(path);
-      ctx.strokeStyle = c.trail2; ctx.lineWidth = width * 0.38; ctx.stroke(path);
+      if (style === "ribbon") { ctx.strokeStyle = c.trail2; ctx.lineWidth = width * 0.38; ctx.stroke(path); }
+    }
+    if (style === "sparkle") {
+      // a soft ribbon with little stars twinkling along it
+      along(pts, width * 2.6).forEach(([x, y], i) => { if (i % 2 === 1) star(ctx, x, y, width * 0.36, i % 4 === 1 ? "#fffdf8" : "#ffe07a"); });
     }
     ctx.restore();
+  }
+
+  // ---- the sky behind the race ----
+  function band(ctx, y, h, W, color, wave, amp, phase) {
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.moveTo(0, y + h);
+    for (let x = 0; x <= W; x += W / 24) ctx.lineTo(x, y + Math.sin(x / W * Math.PI * 2 * wave + phase) * amp);
+    ctx.lineTo(W, y + h); ctx.closePath(); ctx.fill();
+  }
+  function drawSky(ctx, W, H, cell, style) {
+    style = style || ART.sky;
+    const M = Math.max(W, H);
+    if (style === "flat") {
+      ctx.fillStyle = "#cfe8fb"; ctx.fillRect(0, 0, W, H);
+      for (const [x, y, w] of [[0.04, 0.08, 0.26], [0.6, 0.04, 0.22], [0.3, 0.42, 0.3], [0.72, 0.6, 0.28], [0.02, 0.74, 0.24], [0.45, 0.82, 0.2]])
+        drawSkyCloud(ctx, x * W, y * H, w * M * 0.8, "rgba(255,255,255,0.5)");
+    } else {
+      // flat horizontal bands, lightest near the horizon (no gradients)
+      const bands = style === "sunset"
+        ? ["#cfe3fb", "#dcdff8", "#ead9f2", "#f7dbe6", "#ffe3dc", "#ffecd9"]
+        : ["#c4e2fa", "#cce6fb", "#d4eafc", "#dcedfc", "#e3f1fd", "#eaf5fe"];
+      bands.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, (H * i) / bands.length, W, H / bands.length + 1); });
+      if (style === "rainbow" || style === "sunset") {
+        // a soft distant rainbow, flat stripes, behind everything
+        const cx = W * 0.72, cy = H * 1.02, r0 = M * 0.5;
+        const arcs = ["#ffd3dc", "#ffe2c4", "#fff2bf", "#d6f0d8", "#d3e6fb", "#e2d7f6"];
+        ctx.save(); ctx.globalAlpha = style === "rainbow" ? 0.75 : 0.55;
+        arcs.forEach((c, i) => { ctx.strokeStyle = c; ctx.lineWidth = M * 0.022; ctx.beginPath(); ctx.arc(cx, cy, r0 - i * M * 0.022, Math.PI, Math.PI * 2); ctx.stroke(); });
+        ctx.restore();
+      }
+      // far clouds (small, faint) then near clouds (bigger, whiter) for depth
+      for (const [x, y, w] of [[0.08, 0.12, 0.13], [0.42, 0.06, 0.1], [0.78, 0.16, 0.12], [0.6, 0.34, 0.09], [0.2, 0.4, 0.1]])
+        drawSkyCloud(ctx, x * W, y * H, w * M, style === "sunset" ? "rgba(255,250,252,0.55)" : "rgba(255,255,255,0.45)");
+      for (const [x, y, w] of [[-0.04, 0.6, 0.26], [0.5, 0.66, 0.22], [0.78, 0.52, 0.2]])
+        drawSkyCloud(ctx, x * W, y * H, w * M, style === "sunset" ? "rgba(255,255,255,0.7)" : "rgba(255,255,255,0.65)");
+      // a soft cloud bank along the bottom
+      band(ctx, H * 0.9, H * 0.1 + 2, W, "rgba(255,255,255,0.7)", 5, H * 0.018, 0.6);
+      band(ctx, H * 0.95, H * 0.05 + 2, W, "rgba(255,255,255,0.85)", 7, H * 0.012, 2.1);
+    }
+    // subtle grid dots so you can judge space
+    ctx.fillStyle = style === "flat" ? "rgba(122,78,50,0.10)" : "rgba(122,78,50,0.13)";
+    const r = Math.max(1, cell * 0.06);
+    for (let x = cell / 2; x < W; x += cell) for (let y = cell / 2; y < H; y += cell) { ctx.beginPath(); ctx.ellipse(x, y, r, r, 0, 0, 7); ctx.fill(); }
   }
 
   // a fluffy background cloud (flat, no outline) for the sky
@@ -286,5 +391,5 @@
     ctx.restore();
   }
 
-  window.PigArt = { OUT, PIGS, RAINBOW, drawPig, drawObstacle, drawTrail, drawSkyCloud, drawPuff, star, heart };
+  window.PigArt = { OUT, PIGS, RAINBOW, ART, drawPig, drawObstacle, drawTrail, drawSky, drawSkyCloud, drawPuff, star, heart };
 })();
