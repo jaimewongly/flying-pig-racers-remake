@@ -35,6 +35,10 @@
     // v4 ear: pointier tip, one flat colour, a little crease that follows the fold
     ear4: P("M-8.5 -37.5 C-12.5 -46.5 -21 -51.5 -28.5 -48.5 C-31 -44 -32.5 -36 -34.5 -26.5 C-29.5 -30.5 -23 -33 -17.5 -32.5 C-14 -32 -10.5 -34 -8.5 -37.5 Z"),
     crease4: P("M-13 -38 C-18 -41 -24 -41.5 -28.5 -40"),
+    // v5 ear: an upright back lobe, and the tip folding forward and down in front of it.
+    // The fold shows in the silhouette: the flap's own outline marks where it overlaps.
+    earBack5: P("M-8.5 -37.5 C-12.5 -46.5 -21 -51.5 -28.5 -48.5 C-31 -44 -32.5 -36 -34.5 -26.5 C-29.5 -30.5 -23 -33 -17.5 -32.5 C-14 -32 -10.5 -34 -8.5 -37.5 Z"),
+    earFlap5: P("M-31.9 -39 C-32.8 -34.6 -33.6 -30.4 -34.5 -26.5 C-31.8 -28.6 -29.2 -30.2 -26.6 -31.4 C-28.6 -33.8 -30.4 -36.2 -31.9 -39 Z"),
     // wings grow from behind the shoulders, below the head
     wing: P("M12 12 C24 1 40 -7 53 -5 C51 -1 54 3 50 6.5 C53 10.5 49 15 44 14.5 C45 20 39 23.5 34 21 C30 27 21 28.5 12 26 Z"),
     feathers: P("M36 5 C40 6 44 7 48 6.5 M30 12 C35 13.5 39 14.5 43.5 14.5 M24 18 C27 20 30 21 33.5 21"),
@@ -105,8 +109,8 @@
     for (const side of [1, -1]) {
       ctx.save(); ctx.scale(side, 1);
       if (v4) {
-        fillStroke(ctx, PIG.ear4, c.fur, 3.6, s);
-        lw(ctx, 2.2, s); ctx.strokeStyle = OUT; ctx.stroke(PIG.crease4);
+        fillStroke(ctx, PIG.earBack5, c.fur, 3.6, s);
+        fillStroke(ctx, PIG.earFlap5, c.fur, 3.2, s);
       } else {
         fillStroke(ctx, PIG.earL, c.fur, 3.6, s);
         ctx.fillStyle = c.snout; ctx.fill(PIG.earInL);
@@ -135,11 +139,11 @@
       lw(ctx, 3, s);
       for (const side of [1, -1]) { ctx.beginPath(); ctx.arc(side * 12, -14.5, 3.6, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
     } else if (face === "dizzy") {
-      lw(ctx, 2.2, s);
+      lw(ctx, 1.8, s);
       for (const side of [1, -1]) {
         ctx.beginPath();
-        for (let a = 0; a < Math.PI * 3.4; a += 0.25) {
-          const r = 0.6 + a * 0.38;
+        for (let a = 0; a < Math.PI * 2.6; a += 0.2) {
+          const r = 0.7 + a * 0.6;
           const px = side * 12 + Math.cos(a * side) * r, py = -16 + Math.sin(a * side) * r;
           a === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
         }
