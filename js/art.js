@@ -13,27 +13,29 @@
     lilac: { name: "Lulu",    fur: "#ddcff7", belly: "#eee6fb", snout: "#c1aaf0", cheek: "#ffb0c0", hoof: "#ad97dc", trail: "#c9b4f2", trail2: "#e4d9fa" },
   };
   const RAINBOW = ["#ffb3c6", "#ffd59a", "#fff0a0", "#b5e8c4", "#b6d8ff", "#d4c0f5"];
-  const WING = "#fffdf8", FEATHER = "#e8d6c4";
+  const WING = "#fffdf8", FEATHER = "#d2b195";
 
   const P = (d) => new Path2D(d);
   // ---- pig parts, in a 100-unit box centred on (0,0); ear tips near -54, hooves at +46 ----
   const PIG = {
-    head: P("M0 -40 C22 -40 34 -28 34 -13 C34 3 19 10 0 10 C-19 10 -34 3 -34 -13 C-34 -28 -22 -40 0 -40 Z"),
-    earL: P("M-9 -38 C-17 -51 -33 -57 -42 -51 C-43 -41 -37 -31 -29 -26 Z"),
-    earInL: P("M-15 -40 C-21 -48 -31 -52 -37 -48.5 C-37.5 -42 -34 -36 -29 -32 Z"),
-    body: P("M-18 0 C-25 12 -25 30 -16 37 C-8 41 8 41 16 37 C25 30 25 12 18 0 Z"),
-    belly: P("M0 13 C8 13 11 19 11 25 C11 32 6 36 0 36 C-6 36 -11 32 -11 25 C-11 19 -8 13 0 13 Z"),
-    leg: P("M-14 33 L-14 43 Q-14 46.5 -10.5 46.5 L-5.5 46.5 Q-2 46.5 -2 43 L-2 35 Z"),
-    hoof: P("M-14 41.5 L-2 41.5 L-2 43 Q-2 46.5 -5.5 46.5 L-10.5 46.5 Q-14 46.5 -14 43 Z"),
-    arm: P("M-17 13 C-22 17 -20 24 -14.5 23 C-11 22 -11.5 15 -17 13 Z"),
-    wing: P("M14 4 C24 -8 42 -16 55 -12 C52 -7 57 -3 52 1 C55 5 50 9 46 9 C46 14 40 16 35 13 C30 19 22 18 13 15 Z"),
-    feathers: P("M30 3 L45 -1 M26 9 L40 7"),
-    tail: P("M17 27 C27 28 31 17 25 15.5 C19 14 20 25 30 24"),
+    // head and body are ONE outline: a big round head flowing into a small round body
+    shape: P("M0 -40 C22 -40 34 -28 34 -14 C34 -3 28 4 20 8 C25 14 26 26 22 33 C18 40 9 42 0 42 C-9 42 -18 40 -22 33 C-26 26 -25 14 -20 8 C-28 4 -34 -3 -34 -14 C-34 -28 -22 -40 0 -40 Z"),
+    // soft ears that flop forward and down over the top of the head (drawn in front)
+    earL: P("M-9 -37.5 C-13 -46 -21 -50 -28 -47 C-32.5 -43.5 -33.5 -37 -31 -30 C-27 -32.5 -22 -33.5 -17.5 -32.5 C-14 -32 -11 -34 -9 -37.5 Z"),
+    earInL: P("M-12.5 -38.5 C-16 -44.5 -21.5 -46.5 -26 -44.5 C-23.5 -40.5 -20 -37 -15.5 -35 Z"),
+    leg: P("M-16 33 L-15.5 45 Q-15.5 48.5 -12 48.5 L-7 48.5 Q-3.5 48.5 -3.5 45 L-3.5 38 Z"),
+    hoof: P("M-15.6 43 L-3.5 43 L-3.5 45 Q-3.5 48.5 -7 48.5 L-12 48.5 Q-15.5 48.5 -15.5 45 Z"),
+    arm: P("M-20 14 C-28 14 -30 22 -23.5 25 C-22 25.5 -21 25 -20.5 24 Z"),
+    // wings grow from behind the shoulders, below the head
+    wing: P("M12 12 C24 1 40 -7 53 -5 C51 -1 54 3 50 6.5 C53 10.5 49 15 44 14.5 C45 20 39 23.5 34 21 C30 27 21 28.5 12 26 Z"),
+    feathers: P("M36 5 C40 6 44 7 48 6.5 M30 12 C35 13.5 39 14.5 43.5 14.5 M24 18 C27 20 30 21 33.5 21"),
+    tail: P("M21 26 C29 27 33 21 30 17 C27 13.5 22 17 25.5 21 C29 25 35 24 37 19.5"),
     snout: P("M-10.5 -8 C-10.5 -14 10.5 -14 10.5 -8 L10.5 -3.5 C10.5 2 -10.5 2 -10.5 -3.5 Z"),
     mouth: P("M-5 4.5 Q-2.5 7.5 0 4.5 Q2.5 7.5 5 4.5"),
-    bowL: P("M-22 -38 C-30 -46 -36 -38 -31 -33 C-28 -30 -24 -34 -22 -38 Z"),
-    bowR: P("M-22 -38 C-17 -47 -9 -43 -12 -37 C-14 -33 -19 -35 -22 -38 Z"),
-    bandage: P("M8 -38 L26 -30 Q28 -29 27 -27 L24.5 -22 Q23.5 -20 21.5 -21 L3.5 -29 Q1.5 -30 2.5 -32 L5 -37 Q6 -39 8 -38 Z"),
+    bowL: P("M-17 -40 C-25 -50 -32 -43 -27.5 -37.5 C-24.5 -34 -20 -37 -17 -40 Z"),
+    bowR: P("M-17 -40 C-12 -50 -3.5 -46 -6.5 -39.5 C-8.5 -35 -14 -37 -17 -40 Z"),
+    knot: P("M-20 -40 C-20 -44 -14 -44 -14 -40 C-14 -36 -20 -36 -20 -40 Z"),
+    bandage: P("M-9 -33 L9 -36 Q11 -36.3 11.5 -34 L12 -31 Q12.3 -29 10.3 -28.6 L-7.6 -25.6 Q-9.6 -25.3 -10 -27.3 L-10.6 -30.6 Q-11 -32.7 -9 -33 Z"),
   };
 
   function lw(ctx, units, s) { ctx.lineWidth = Math.max(units * s, units > 3 ? 1.4 : 1) / s; }
@@ -58,49 +60,46 @@
     ctx.lineJoin = "round"; ctx.lineCap = "round";
 
     // wings (behind everything), flapping around the shoulder
-    const ang = -0.45 + Math.sin(flap * Math.PI * 2) * 0.38;
-    const sy = 0.86 + Math.cos(flap * Math.PI * 2) * 0.14;
+    const ang = -0.3 + Math.sin(flap * Math.PI * 2) * 0.36;
+    const sy = 0.88 + Math.cos(flap * Math.PI * 2) * 0.12;
     for (const side of [1, -1]) {
       ctx.save();
       ctx.scale(side, 1);
-      ctx.translate(14, 8); ctx.rotate(ang); ctx.scale(1, sy); ctx.translate(-14, -8);
+      ctx.translate(13, 19); ctx.rotate(ang); ctx.scale(1, sy); ctx.translate(-13, -19);
       fillStroke(ctx, PIG.wing, WING, 3.6, s);
-      lw(ctx, 2.2, s); ctx.strokeStyle = FEATHER; ctx.stroke(PIG.feathers);
+      lw(ctx, 2.6, s); ctx.strokeStyle = FEATHER; ctx.stroke(PIG.feathers);
       ctx.restore();
     }
-    // curly tail: a brown tube with a fur-coloured core
-    lw(ctx, 8, s); ctx.strokeStyle = OUT; ctx.stroke(PIG.tail);
-    ctx.lineWidth = 3.6; ctx.strokeStyle = c.fur; ctx.stroke(PIG.tail);
-    // legs
+    // corkscrew tail poking out on the right: a brown tube with a fur-coloured core
+    lw(ctx, 8.4, s); ctx.strokeStyle = OUT; ctx.stroke(PIG.tail);
+    ctx.lineWidth = 4.2; ctx.strokeStyle = c.fur; ctx.stroke(PIG.tail);
+    // legs and little arms grow out of the body edge (the body outline covers their roots)
     for (const side of [1, -1]) {
       ctx.save(); ctx.scale(side, 1);
       ctx.fillStyle = c.fur; ctx.fill(PIG.leg);
       ctx.fillStyle = c.hoof; ctx.fill(PIG.hoof);
       lw(ctx, 3.4, s); ctx.strokeStyle = OUT; ctx.stroke(PIG.leg);
+      fillStroke(ctx, PIG.arm, c.fur, 3.4, s);
       ctx.restore();
     }
-    // body + belly + little arms
-    fillStroke(ctx, PIG.body, c.fur, 4, s);
-    ctx.fillStyle = c.belly; ctx.fill(PIG.belly);
-    for (const side of [1, -1]) { ctx.save(); ctx.scale(side, 1); fillStroke(ctx, PIG.arm, c.fur, 3, s); ctx.restore(); }
-    // ears behind the head
+    // one silhouette for head + body
+    fillStroke(ctx, PIG.shape, c.fur, 4, s);
+    // ears fold forward over the head
     for (const side of [1, -1]) {
       ctx.save(); ctx.scale(side, 1);
-      fillStroke(ctx, PIG.earL, c.fur, 4, s);
+      fillStroke(ctx, PIG.earL, c.fur, 3.6, s);
       ctx.fillStyle = c.snout; ctx.fill(PIG.earInL);
       ctx.restore();
     }
-    fillStroke(ctx, PIG.head, c.fur, 4, s);
     if (o.bow) {
       fillStroke(ctx, PIG.bowL, "#ff7f9c", 3, s);
       fillStroke(ctx, PIG.bowR, "#ff7f9c", 3, s);
-      const knot = P("M-25 -38 C-25 -42 -19 -42 -19 -38 C-19 -34 -25 -34 -25 -38 Z");
-      fillStroke(ctx, knot, "#ff6a8c", 2.6, s);
+      fillStroke(ctx, PIG.knot, "#ff6a8c", 2.6, s);
     }
     if (o.bandage) {
       fillStroke(ctx, PIG.bandage, "#ffe6c2", 2.8, s);
       ctx.fillStyle = "#e9c79b";
-      for (const [bx, by] of [[12, -30.5], [16, -28.5], [14, -33]]) { ctx.beginPath(); ctx.ellipse(bx, by, 0.9, 0.9, 0, 0, 7); ctx.fill(); }
+      for (const [bx, by] of [[-2, -31.2], [2, -31.8], [0, -29.2]]) { ctx.beginPath(); ctx.ellipse(bx, by, 0.9, 0.9, 0, 0, 7); ctx.fill(); }
     }
 
     // face, nudged toward where the pig is looking
@@ -128,7 +127,7 @@
       for (const side of [1, -1]) { ctx.beginPath(); ctx.ellipse(side * 12, -16, 3.4, 3.6, 0, 0, 7); ctx.fill(); }
       if (face === "pout") {
         lw(ctx, 2.4, s);
-        for (const side of [1, -1]) { ctx.beginPath(); ctx.moveTo(side * 16.5, -25.5); ctx.lineTo(side * 8.5, -23); ctx.stroke(); }
+        for (const side of [1, -1]) { ctx.beginPath(); ctx.moveTo(side * 17, -22); ctx.quadraticCurveTo(side * 13, -23.5, side * 8.5, -26); ctx.stroke(); }
       }
     }
     fillStroke(ctx, PIG.snout, c.snout, 3, s);
@@ -141,7 +140,7 @@
     } else if (face === "dizzy") {
       ctx.beginPath(); ctx.ellipse(0, 6, 2.6, 2.2, 0, 0, 7); ctx.stroke();
     } else if (face === "pout") {
-      ctx.beginPath(); ctx.moveTo(-3.5, 7); ctx.quadraticCurveTo(0, 3.5, 3.5, 7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-5, 7); ctx.quadraticCurveTo(-3.3, 4.6, -1.7, 6); ctx.quadraticCurveTo(0, 7.4, 1.7, 6); ctx.quadraticCurveTo(3.3, 4.6, 5, 7); ctx.stroke();
     } else {
       ctx.stroke(PIG.mouth);
     }
@@ -176,9 +175,10 @@
     stripe: P("M50 6 C39 18 37 48 43 71 L57 71 C63 48 61 18 50 6 Z"),
     basket: P("M39 81 L61 81 L59 94 Q59 96 57 96 L43 96 Q41 96 41 94 Z"),
     ropes: P("M43 71 L41 81 M57 71 L59 81"),
-    kite: P("M50 8 L80 40 L50 74 L20 40 Z"),
-    kiteBand: P("M50 8 L80 40 L50 40 Z M50 40 L20 40 L50 74 Z"),
-    kiteTail: P("M50 74 C44 82 58 86 52 94"),
+    kite: P("M50 -4 L88 34 L50 76 L12 34 Z"),
+    kiteBand: P("M50 -4 L88 34 L50 34 Z M50 34 L12 34 L50 76 Z"),
+    kiteTail: P("M50 76 C38 86 66 94 54 108"),
+    kiteBow: P("M0 0 L-8 -5 L-8 5 Z M0 0 L8 -5 L8 5 Z"),
   };
   function face(ctx, cx, cy, sp, mood) {
     ctx.fillStyle = OUT;
@@ -224,7 +224,12 @@
       ctx.fillStyle = "#b6d8ff"; ctx.fill(OBS.kite);
       ctx.fillStyle = "#8fc3f7"; ctx.fill(OBS.kiteBand);
       ctx.lineWidth = W(4); ctx.stroke(OBS.kite);
-      face(ctx, 50, 42, 9, "happy");
+      for (const [bx, by, br] of [[45, 87, 0.3], [58, 100, -0.3]]) {
+        ctx.save(); ctx.translate(bx, by); ctx.rotate(br);
+        ctx.fillStyle = "#ffb3c6"; ctx.fill(OBS.kiteBow); ctx.lineWidth = W(2.6); ctx.stroke(OBS.kiteBow);
+        ctx.restore();
+      }
+      face(ctx, 50, 34, 10, "happy");
     }
     ctx.restore();
   }
