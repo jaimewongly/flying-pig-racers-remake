@@ -21,34 +21,45 @@
 
   // ---------- sound (made on the fly, no files) ----------
   let actx;
-  // The loudness standard shared by all of Jaime's games: one master volume, a gentle
-  // compressor so fanfares never get harsh, then a safety limiter for the peaks.
+  // The loudness standard shared by all of Jaime's games (hub notes: volume-standard.md): one
+  // master volume, a gentle compressor so fanfares never get harsh, then a safety limiter.
   function outChain(c, input) {
     const comp = c.createDynamicsCompressor();
-    comp.threshold.value = -20; comp.knee.value = 10; comp.ratio.value = 3;
-    comp.attack.value = 0.003; comp.release.value = 0.15;
+    comp.threshold.value = -30; comp.knee.value = 12; comp.ratio.value = 4;
+    comp.attack.value = 0.003; comp.release.value = 0.2;
     const lim = c.createDynamicsCompressor();
     lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20;
     lim.attack.value = 0.001; lim.release.value = 0.1;
     input.connect(comp).connect(lim).connect(c.destination);
   }
-  const VOLUME = 0.796;
-  // phones pause (or "interrupt") audio when you leave the page; resume it, and if it
-  // won't come back, make a fresh one, on the next tap
-  function wakeAudio() {
-    if (actx && (actx.state === "closed" || actx.state === "interrupted" || actx.__stale)) { try { actx.close(); } catch (e) { /* ignore */ } actx = null; }
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    if (!actx.__out) { actx.__out = actx.createGain(); actx.__out.gain.value = VOLUME; outChain(actx, actx.__out); }
+  // master volume, tuned so the turn "fwip" (the sound you hear most) measures -32
+  const VOLUME = 0.4;
+  // Phones pause audio when you leave the page, and iPhones sometimes leave it "running" but
+  // silent. Browsers only let audio (re)start inside a real tap or key press (not a swipe), so
+  // after the page comes back, the next tap builds a fresh audio context and plays a silent blip.
+  let audioStale = false;
+  function makeAudio() {
+    if (actx) { try { actx.close(); } catch (e) { /* ignore */ } }
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    const b = actx.createBuffer(1, 1, 22050), src = actx.createBufferSource();
+    src.buffer = b; src.connect(actx.destination); src.start(0);
+    actx.__out = actx.createGain(); actx.__out.gain.value = VOLUME; outChain(actx, actx.__out);
+    audioStale = false;
+  }
+  function wakeAudio(fromGesture) {
+    if (!actx || (fromGesture && (audioStale || actx.state !== "running"))) makeAudio();
     if (actx.state !== "running") actx.resume().catch(() => {});
   }
-  document.addEventListener("visibilitychange", () => { if (document.hidden && actx) actx.__stale = true; });
-  const unlock = () => { if (save.sound) { try { wakeAudio(); } catch (e) { /* ignore */ } } };
-  ["pointerdown", "touchend", "keydown"].forEach((ev) => document.addEventListener(ev, unlock, { passive: true }));
+  document.addEventListener("visibilitychange", () => { audioStale = true; });
+  window.addEventListener("pageshow", () => { audioStale = true; });
+  const unlock = () => { if (save.sound) { try { wakeAudio(true); } catch (e) { /* ignore */ } } };
+  // these count as a real "tap" for the browser; pointerdown and swipes don't
+  ["touchend", "click", "keydown"].forEach((ev) => document.addEventListener(ev, unlock, { capture: true, passive: true }));
 
   function sound(kind) {
     if (!save.sound || SHOT) return;
     try {
-      wakeAudio();
+      wakeAudio(false);
       const t = actx.currentTime, out = actx.__out;
       const tone = (f, start, dur, type, vol, f2) => {
         const o = actx.createOscillator(), g = actx.createGain();
@@ -72,19 +83,19 @@
         src.start(t + start);
       };
       switch (kind) {
-        case "turn": tone(620, 0, 0.07, "triangle", 0.05, 820); break;
-        case "tick": tone(660, 0, 0.16, "sine", 0.13); break;
-        case "go": tone(880, 0, 0.3, "sine", 0.12); tone(1320, 0.02, 0.32, "sine", 0.08); tone(1760, 0.05, 0.25, "triangle", 0.04); break;
+        case "turn": tone(620, 0, 0.08, "triangle", 0.13, 820); break;
+        case "tick": tone(660, 0, 0.16, "sine", 0.075); break;
+        case "go": tone(880, 0, 0.3, "sine", 0.068); tone(1320, 0.02, 0.32, "sine", 0.045); tone(1760, 0.05, 0.25, "triangle", 0.022); break;
         case "faster": tone(990, 0, 0.07, "triangle", 0.07); tone(1320, 0.08, 0.1, "triangle", 0.07); break;
-        case "poof": noise(0, 0.25, 0.22, 1400); tone(520, 0, 0.32, "sine", 0.11, 190); break;
-        case "bonk": noise(0, 0.18, 0.28, 700); tone(300, 0, 0.35, "triangle", 0.16, 110); tone(1200, 0.12, 0.25, "sine", 0.05, 1500); break;
+        case "poof": noise(0, 0.25, 0.1, 1400); tone(520, 0, 0.32, "sine", 0.052, 190); break;
+        case "bonk": noise(0, 0.18, 0.18, 700); tone(300, 0, 0.35, "triangle", 0.105, 110); tone(1200, 0.12, 0.25, "sine", 0.033, 1500); break;
         case "win": [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.09, 0.32, "triangle", 0.1)); tone(1568, 0.5, 0.5, "sine", 0.07); break;
         case "tie": tone(587, 0, 0.18, "triangle", 0.09); tone(587, 0.2, 0.25, "triangle", 0.08); break;
         case "over": {
           const o = actx.createOscillator(), g = actx.createGain(), lfo = actx.createOscillator(), lg = actx.createGain();
           o.type = "triangle"; o.frequency.setValueAtTime(440, t); o.frequency.exponentialRampToValueAtTime(220, t + 0.9);
           lfo.frequency.value = 6; lg.gain.value = 8; lfo.connect(lg).connect(o.frequency);
-          g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 1);
+          g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.075, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 1);
           o.connect(g).connect(out); o.start(t); lfo.start(t); o.stop(t + 1.05); lfo.stop(t + 1.05);
           break;
         }

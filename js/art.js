@@ -21,8 +21,8 @@
     // head and body are ONE outline: a big round head flowing into a small round body
     shape: P("M0 -40 C22 -40 34 -28 34 -14 C34 -3 28 4 20 8 C25 14 26 26 22 33 C18 40 9 42 0 42 C-9 42 -18 40 -22 33 C-26 26 -25 14 -20 8 C-28 4 -34 -3 -34 -14 C-34 -28 -22 -40 0 -40 Z"),
     // soft ears that flop forward and down over the top of the head (drawn in front)
-    earL: P("M-9 -37.5 C-13 -46 -21 -50 -28 -47 C-32.5 -43.5 -33.5 -37 -31 -30 C-27 -32.5 -22 -33.5 -17.5 -32.5 C-14 -32 -11 -34 -9 -37.5 Z"),
-    earInL: P("M-12.5 -38.5 C-16 -44.5 -21.5 -46.5 -26 -44.5 C-23.5 -40.5 -20 -37 -15.5 -35 Z"),
+    earL: P("M-9 -37.5 C-13 -46 -21 -50.5 -28 -47.5 C-31 -44 -32.5 -36 -33.5 -27.5 C-29 -31 -23 -33 -17.5 -32.5 C-14 -32 -11 -34 -9 -37.5 Z"),
+    earInL: P("M-12.5 -38.5 C-16 -44.5 -21.5 -47 -26.5 -45 C-25 -40.5 -21 -36.5 -15.5 -35 Z"),
     leg: P("M-16 33 L-15.5 45 Q-15.5 48.5 -12 48.5 L-7 48.5 Q-3.5 48.5 -3.5 45 L-3.5 38 Z"),
     hoof: P("M-15.6 43 L-3.5 43 L-3.5 45 Q-3.5 48.5 -7 48.5 L-12 48.5 Q-15.5 48.5 -15.5 45 Z"),
     arm: P("M-20 14 C-28 14 -30 22 -23.5 25 C-22 25.5 -21 25 -20.5 24 Z"),
@@ -127,7 +127,7 @@
       for (const side of [1, -1]) { ctx.beginPath(); ctx.ellipse(side * 12, -16, 3.4, 3.6, 0, 0, 7); ctx.fill(); }
       if (face === "pout") {
         lw(ctx, 2.4, s);
-        for (const side of [1, -1]) { ctx.beginPath(); ctx.moveTo(side * 17, -22); ctx.quadraticCurveTo(side * 13, -23.5, side * 8.5, -26); ctx.stroke(); }
+        for (const side of [1, -1]) { ctx.beginPath(); ctx.moveTo(side * 15.5, -20.5); ctx.lineTo(side * 10, -25); ctx.stroke(); }
       }
     }
     fillStroke(ctx, PIG.snout, c.snout, 3, s);
