@@ -222,3 +222,13 @@ body.touch .pad { display: block; }
   .top { justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) { .board.shake, .card, .count span { animation: none; } }
+
+/* back to the arcade (house kit): top-left, beside the title on wide screens, in the corner on phones */
+.top { position: relative; }
+.top .arcade { flex: none; text-decoration: none; display: inline-grid; place-items: center; }
+.top .arcade .hi-arcade { width: 24px; height: 24px; }
+.top .arcade + .title { margin-right: auto; }
+@media (max-width: 560px) {
+  .top .arcade { position: absolute; left: 0; top: -4px; }
+  .top .arcade + .title { margin-right: 0; }
+}

@@ -65,7 +65,7 @@
     hinted = true;
     const el = document.getElementById("toast");
     el.hidden = true; void el.offsetWidth;
-    el.textContent = "🔊 Tap anywhere to bring the sound back"; el.hidden = false;
+    el.innerHTML = (window.HOUSE_ICONS ? HOUSE_ICONS.svg("sound") + " " : "") + "Tap anywhere to bring the sound back"; el.hidden = false;
     setTimeout(() => (el.hidden = true), 2600);
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden) hinted = false; });
@@ -117,6 +117,8 @@
       }
     } catch (e) { /* sound is a nice-to-have */ }
   }
+  // the house soft tap for buttons that make no sound of their own (house-kit.js)
+  if (window.HOUSE_KIT) HOUSE_KIT.tapSound(() => sound("click"));
 
   // ---------- page bits ----------
   const canvas = $("canvas"), ctx = canvas.getContext("2d");
