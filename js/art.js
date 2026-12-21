@@ -150,14 +150,17 @@
         ctx.stroke();
       }
     } else {
-      for (const side of [1, -1]) { ctx.beginPath(); ctx.ellipse(side * 12, -16, 3.4, 3.6, 0, 0, 7); ctx.fill(); }
+      // house eyes: tall ovals scaled from the old dot (ry 3.6, so k = 3.6 / 6.2), a touch higher;
+      // nudged up and out one unit more so the taller eyes clear the snout
+      const k = 3.6 / 6.2;
+      for (const side of [1, -1]) { ctx.beginPath(); ctx.ellipse(side * 13, -17 - k, 5.33 * k, 10.4 * k, 0, 0, 7); ctx.fill(); }
       if (face === "pout") {
         lw(ctx, 2.4, s);
         if (ART.pig === "v4") {
           lw(ctx, 2, s);
-          for (const side of [1, -1]) { ctx.beginPath(); ctx.moveTo(side * 15, -21.2); ctx.quadraticCurveTo(side * 12.8, -22.2, side * 10.6, -24.6); ctx.stroke(); }
+          for (const side of [1, -1]) { ctx.beginPath(); ctx.moveTo(side * 17.8, -24.4); ctx.quadraticCurveTo(side * 15.6, -25.4, side * 13.6, -27.6); ctx.stroke(); }
         } else {
-          for (const side of [1, -1]) { ctx.beginPath(); ctx.moveTo(side * 15.5, -20.5); ctx.lineTo(side * 10, -25); ctx.stroke(); }
+          for (const side of [1, -1]) { ctx.beginPath(); ctx.moveTo(side * 18.3, -23.9); ctx.lineTo(side * 13.3, -28); ctx.stroke(); }
         }
       }
     }
@@ -213,14 +216,16 @@
   };
   function face(ctx, cx, cy, sp, mood) {
     ctx.fillStyle = OUT;
-    for (const side of [1, -1]) { ctx.beginPath(); ctx.ellipse(cx + side * sp, cy, 2.6, 2.8, 0, 0, 7); ctx.fill(); }
+    // house eyes: tall ovals scaled from the old dot (ry 2.8, so k = 2.8 / 6.2), a touch higher
+    const k = 2.8 / 6.2;
+    for (const side of [1, -1]) { ctx.beginPath(); ctx.ellipse(cx + side * sp, cy - k, 5.33 * k, 10.4 * k, 0, 0, 7); ctx.fill(); }
     ctx.fillStyle = "#ffb0c0";
     for (const side of [1, -1]) { ctx.beginPath(); ctx.ellipse(cx + side * (sp + 5.5), cy + 4.5, 4, 2.6, 0, 0, 7); ctx.fill(); }
     ctx.strokeStyle = OUT; ctx.lineWidth = 2; ctx.lineCap = "round";
     ctx.beginPath();
     if (mood === "grump") {
       ctx.moveTo(cx - 3, cy + 7); ctx.quadraticCurveTo(cx, cy + 4.5, cx + 3, cy + 7);
-      for (const side of [1, -1]) { ctx.moveTo(cx + side * (sp + 3), cy - 6.5); ctx.lineTo(cx + side * (sp - 2.5), cy - 4.5); }
+      for (const side of [1, -1]) { ctx.moveTo(cx + side * (sp + 3), cy - 9.5); ctx.lineTo(cx + side * (sp - 2.5), cy - 7.5); }
     } else {
       ctx.moveTo(cx - 3, cy + 5); ctx.quadraticCurveTo(cx, cy + 8, cx + 3, cy + 5);
     }
