@@ -27,7 +27,7 @@ a { color: #d4577a; font-weight: 600; }
 
 .app {
   margin: 0 auto;
-  padding: max(8px, env(safe-area-inset-top)) 8px max(10px, env(safe-area-inset-bottom));
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -81,6 +81,9 @@ a { color: #d4577a; font-weight: 600; }
   padding: 0;
 }
 .icon:active { transform: translateY(2px); box-shadow: none; }
+/* a bigger place to tap round each little button, same look */
+.icon { position: relative; }
+.icon::after { content: ""; position: absolute; inset: -6px -2px; }
 .icon svg { width: 22px; height: 22px; display: block; }
 
 /* stage: board + pad */
@@ -215,6 +218,8 @@ body.touch .pad { display: block; }
 .pad-btn.right { right: 0; top: 62px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath d='M24 15 L11 5 L11 25 Z' fill='%23ff8fab' stroke='%237a4e32' stroke-width='2.6' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 
 .foot { font-size: 13px; color: var(--ink-soft); text-align: center; margin-top: auto; padding-top: 4px; }
+.foot a { position: relative; }
+.foot a::after { content: ""; position: absolute; inset: -12px -8px; }   /* a bigger place to tap */
 
 @media (max-width: 560px) {
   .hide-sm { display: none; }
@@ -232,6 +237,7 @@ body.touch .pad { display: block; }
 .top .arcade .hi-arcade { width: 24px; height: 24px; }
 .top .arcade + .title { margin-right: auto; }
 @media (max-width: 560px) {
-  .top .arcade { position: absolute; left: 0; top: -4px; }
+  .top .arcade { position: absolute; left: 0; top: clamp(-4px, calc(env(safe-area-inset-top) - 4px), 0px); }   /* never up into the notch */
+  .top .arcade::after { inset: -6px; }
   .top .arcade + .title { margin-right: 0; }
 }

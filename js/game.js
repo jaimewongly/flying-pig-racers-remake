@@ -154,10 +154,14 @@
   }
   function available() {
     const vw = window.innerWidth, vh = window.innerHeight;
-    const header = document.querySelector(".top").offsetHeight + document.querySelector(".foot").offsetHeight + 34;
+    // the page's own padding grows under an iPhone notch and home bar (8px and 10px without them): count the extra,
+    // or the sky is sized too tall and the page scrolls
+    const cs = getComputedStyle(document.querySelector(".app")), px = (v) => parseFloat(v) || 0;
+    const safe = Math.max(0, px(cs.paddingTop) - 8) + Math.max(0, px(cs.paddingBottom) - 10), safeX = Math.max(0, px(cs.paddingLeft) - 8) + Math.max(0, px(cs.paddingRight) - 8);
+    const header = document.querySelector(".top").offsetHeight + document.querySelector(".foot").offsetHeight + 34 + safe;
     const side = touch && vw > vh * 1.15;
     document.body.classList.toggle("side-pad", side);
-    let w = Math.min(vw - 22, 1100), h = vh - header;
+    let w = Math.min(vw - 22 - safeX, 1100), h = vh - header;
     if (touch) { if (side) w -= 208; else h -= 204; }
     return { w: Math.max(200, w), h: Math.max(200, h) };
   }
@@ -171,7 +175,12 @@
     canvas.style.width = W + "px"; canvas.style.height = H + "px";
     sky = null;
   }
-  window.addEventListener("resize", () => { layout(); draw(performance.now()); });
+  let settle = 0;
+  window.addEventListener("resize", () => {
+    layout(); draw(performance.now());
+    // a turned phone can report its old size for a moment: measure once more when it has settled
+    clearTimeout(settle); settle = setTimeout(() => { layout(); draw(performance.now()); }, 300);
+  });
 
   // round settings: gentle at first, sneakier and quicker later
   function settings(round) {
@@ -585,6 +594,10 @@
     b.addEventListener("pointerup", off); b.addEventListener("pointerleave", off); b.addEventListener("pointercancel", off);
   });
   document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+  // a finger lift the phone never reports: no arrow stays pressed in, no swipe stays open
+  const letGo = () => { sw = null; document.querySelectorAll(".pad-btn.on").forEach((b) => b.classList.remove("on")); };
+  window.addEventListener("blur", letGo); document.addEventListener("visibilitychange", () => { if (document.hidden) letGo(); });
+  window.addEventListener("touchend", (e) => { if (e.touches.length === 0) setTimeout(letGo, 0); }); window.addEventListener("touchcancel", (e) => { if (e.touches.length === 0) letGo(); });
 
   function toggleSound() { save.sound = !save.sound; writeSave(); soundIcon(); if (save.sound) sound("click"); }
   $("btn-sound").addEventListener("click", toggleSound);
